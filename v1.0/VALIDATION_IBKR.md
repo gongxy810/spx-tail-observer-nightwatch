@@ -1,36 +1,40 @@
-# v0.1 交付检查记录
+[English](VALIDATION_IBKR.md) | [简体中文](VALIDATION_IBKR_ZH.md)
 
-日期：2026-11-15。
+# v0.1 Delivery check record
 
-## 已验证
+> English translation of the author's original Chinese notes ([VALIDATION_IBKR_ZH.md](VALIDATION_IBKR_ZH.md)).
 
-- `python -m unittest discover -s tests -v`：**26 项通过**。
-- 数学参考：经典 BSM 价格/Delta/Gamma、看涨看跌平价、IV 反推、Charm 时间方向、GEX 手算数值、RR25 合约选择。
-- 数据边界：首次累计量不作为成交、同价连续更新、跨订阅 Last 隔离、延迟行情与断线待命、成交量重置、队列丢弃后重建基线、收盘后不产生新信号。
-- 订阅：现价单向移动 100 点不超过配置额度；额度错误缩小预算，三次后停止重试。
-- 交易日历：2026-11-26 休市、2026-11-27 美东 13:00 提前收盘。
-- 规则：单独 Charm 20 分不会触发方向；15:30 前待命；缺 OI 返回不可用而非 0。
-- HTTP：演示主页、快照、只读调试、健康检查；非 GET 写入请求被拒绝。
-- IBKR 请求替身：只产生合约发现和行情订阅/退订调用，不调用交易接口。
-- 9 个 Python 源文件通过语法解析；内嵌 JavaScript 通过 `node --check`。
+Date: 2026-11-15.
 
-首轮有一项 Charm 测试失败：测试所选合约在 15 分钟到期条件下过远虚值，数值 Delta 已舍入为 0。
-将测试输入改为临近平值且仍虚值的合约后通过；没有放宽生产规则或改动 Charm 计算以迎合测试。
+## Verified
 
-## 未验证 / 环境限制
+- `python -m unittest discover -s tests -v`: **26 pass**.
+- Math references: classic BSM price/Delta/Gamma, put-call parity, IV inversion, Charm time direction, hand-calculated GEX values, RR25 contract selection.
+- Data boundaries: the first cumulative value is not a trade, consecutive same-price updates, Last isolated across subscriptions, standby on delayed data and disconnect, volume reset, baseline rebuilt after queue drops, no new signals after the close.
+- Subscriptions: a one-way 100-point move in spot stays within the configured lines; line errors shrink the budget and retrying stops after three.
+- Trading calendar: market closed on 2026-11-26, early close at 13:00 ET on 2026-11-27.
+- Rules: Charm's 20 points alone don't trigger a direction; standby before 15:30; missing OI returns unavailable rather than 0.
+- HTTP: demo main page, snapshot, read-only debug, health check; non-GET write requests are rejected.
+- IBKR request stub: produces only contract discovery and market-data subscribe/unsubscribe calls, never trading endpoints.
+- 9 Python source files pass syntax parsing; embedded JavaScript passes `node --check`.
 
-- 未登录用户 IBKR 账户，未接真实 Gateway/TWS，未确认其 SPX/SPXW 行情权限与实际 OI 返回。
-- 未验证真实网关重连、最新 Gateway 与 SDK 的协议兼容、连续运行、尾盘尖峰负载。
-- 已编写桌面与手机响应式样式。实际 Chromium 截图检查受运行环境限制：系统浏览器创建本地进程单例 socket 被禁止；配套浏览器下载也失败。
-  因此不声称已完成真实浏览器像素级布局验收。
-- 无浏览器 DOM 动态检查通过：无脚本错误、2 行演示 Feed、39 行 GEX、演示标记、后端降级变灰、网页请求失败待命。
-- 检查不代表交易规则有预测优势，也不代表截图中的第三方算法被复刻。
+One Charm test failed in the first round: the contract chosen by the test was too far out of the money for a 15-minute expiry, so numeric Delta rounded to 0.
+After changing the test input to a near-the-money but still OTM contract it passed; production rules were not loosened and the Charm calculation was not changed to suit the test.
 
-## 复现
+## Unverified / environment limits
+
+- Not signed in to a user IBKR account, no real Gateway/TWS connected, and SPX/SPXW market-data entitlement and actual OI returns unconfirmed.
+- Unverified: real gateway reconnects, protocol compatibility of the latest Gateway and SDK, continuous running, closing-bell peak load.
+- Responsive styles for desktop and mobile are written. Real Chromium screenshot checks were limited by the runtime environment: the system browser was forbidden from creating its local process-singleton socket, and downloading the bundled browser also failed.
+  So no claim is made that pixel-level layout acceptance in a real browser is done.
+- Browserless DOM dynamic checks pass: no script errors, 2 demo Feed rows, 39 GEX rows, demo label, backend degradation greyed out, standby on failed page requests.
+- The checks don't mean the trading rules have predictive advantage, nor that the third-party algorithm in the screenshots was replicated.
+
+## Reproduce
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
-前端 DOM 检查使用独立临时 jsdom 环境，仅用于本次交付检查，不是运行本程序的依赖；运行看板不需要 Node.js。
+The front-end DOM check used a separate temporary jsdom environment only for this delivery check; it is not a dependency for running the program, and the dashboard doesn't need Node.js.

@@ -11,7 +11,7 @@
 | [`v1.0/`](v1.0/) | `0.2.18` | 原始版本：夜航社 REST / Flow 推送，可选 IBKR、Massive SPX，含演示模式 |
 | [`v2.0/`](v2.0/) | `0.2.24` | 修复成交分类与投票，新增行情推送、额度优化和收盘归档 |
 
-两个目录各自独立，均提供双语说明：`README_ZH.md` / `README_IBKR_ZH.md` 为作者原版中文，`README.md` / `README_IBKR.md` 为英文译本；`VALIDATION*.md` 仅有中文。
+两个目录各自独立，均提供双语说明：`README_ZH.md` / `README_IBKR_ZH.md` 为作者原版中文，`README.md` / `README_IBKR.md` 为英文译本；验证记录同理：`VALIDATION_ZH.md` / `VALIDATION_IBKR_ZH.md` 为中文原版，`VALIDATION.md` / `VALIDATION_IBKR.md` 为英文译本。
 
 ---
 

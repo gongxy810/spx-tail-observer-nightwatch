@@ -11,7 +11,7 @@ A local, **read-only** closing-bell workstation for SPX / SPXW 0DTE options. It 
 | [`v1.0/`](v1.0/) | `0.2.18` | Original release: Nightwatch REST/Flow stream, optional IBKR & Massive SPX, demo mode |
 | [`v2.0/`](v2.0/) | `0.2.24` | Fixes to flow classification and voting, market-data stream, quota savings, session archive |
 
-Each folder is self-contained and has bilingual notes: `README.md` / `README_IBKR.md` (English translations) and `README_ZH.md` / `README_IBKR_ZH.md` (author's original Chinese). `VALIDATION*.md` remain in Chinese.
+Each folder is self-contained and has bilingual notes: `README.md` / `README_IBKR.md` (English translations) and `README_ZH.md` / `README_IBKR_ZH.md` (author's original Chinese). The same applies to `VALIDATION.md` / `VALIDATION_IBKR.md` (English) and `VALIDATION_ZH.md` / `VALIDATION_IBKR_ZH.md` (Chinese).
 
 ---
 

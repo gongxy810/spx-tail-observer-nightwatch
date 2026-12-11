@@ -1,248 +1,252 @@
-# SPX 尾盘工作台 · 尾盘彩票 v0.2.24
+[English](README.md) | [简体中文](README_ZH.md)
 
-**尾盘方向和异常大单共用一个面板。** 上方保留偏多、偏空、中性、疑似pin盘或待命，以及顺势、V形、A形提示。下方每笔已观察异动只显示一行，可点开看跟价。手动启动，方向观察窗口为交易日历确认的收盘前30分钟；只在当前可见网页提示，不下单，不发送后台提醒。
+# SPX Closing-Bell Workstation · "Tail Lottery" v0.2.24
 
-## 0.2.24 报价恢复、形态显示与收盘记录
+> English translation of the author's original Chinese notes ([README_ZH.md](README_ZH.md)). UI labels are shown in their original Chinese, with English in parentheses.
 
-- 重点合约换档时，退订确认超时会重新连接行情推送，等待期间按已有机制用 REST 查询缺失的报价。较旧的报价不会覆盖较新的买卖价，隐含价格仍需同步的 Call 和 Put。
-- GEX 通过时间与格式校验后才缓存版本标记。接口限流、鉴权失败、重复分页和部分成交记录无效时分别处理。成交页有坏记录时，保留可用样本，继续标记覆盖有缺口。
-- 已从 SPX 识别到 V／A 或顺势结构时，同向的短线推进保留在「当前这一段」显示。综合判断仍需满足原条件。网页断线时收起当前段、联动及组合报价。
-- 收盘后返回的成交只按原宽限期归档盘内记录。盘中形态变化可在一秒内分别留档，缺失的非有限数值按空值保存。
+**Closing-bell direction and unusual large orders share one panel.** The top shows bullish, bearish, neutral, suspected pin or standby, plus trend, V-shape and A-shape hints. Below, each observed unusual order takes one row and can be expanded to see its follow-up quotes. You start it manually. The direction window is the last 30 minutes before the close, as confirmed by the trading calendar. Alerts appear only in the visible web page. It places no orders and sends no background notifications.
 
-## 0.2.23 指数时间、报价归档与 M／W 修复
+## 0.2.24 Quote recovery, pattern display and close records
 
-- SPX 指数源时间在现有 2 秒容差内略微超前时，暂存至该时刻，再按原始时间参与走势计算。
-- 归档按合约合并连续相同的报价记录，保留价格、源时间、有效状态或传输来源的变化。
-- M／W 第二次测试在既有价差容差内扫过第一个高低点时，继续观察。后续跌破第二个底或越过第二个顶时，按原有失效缓冲判断。
+- When the key contracts shift strikes and an unsubscribe confirmation times out, the market-data push reconnects. Meanwhile, missing quotes are fetched by REST using the existing mechanism. Older quotes never overwrite newer bid/ask prices, and the implied price still requires synchronized Calls and Puts.
+- The GEX version marker is cached only after time and format checks pass. Rate limiting, authentication failure, duplicate pages and partially invalid trade records are each handled separately. When a trade page has bad records, the usable samples are kept and coverage stays marked as having a gap.
+- Once a V/A or trend structure is recognized from SPX, a same-direction short push stays displayed under "当前这一段" (Current leg). The composite read still requires the original conditions. When the web page disconnects, the current leg, cross-asset panel and combo quotes are collapsed.
+- Trades returned after the close are archived as session records only within the original grace period. Intraday pattern changes can be archived separately within one second, and missing non-finite values are saved as null.
 
-## 0.2.22 程序自动校时
+## 0.2.23 Index time, quote archive and M/W fixes
 
-每次启动 Nightwatch 时，使用夜航社 HTTPS 响应中的 Date 估算 UTC，再用单调时钟计算程序时间。校时请求无需 Key。网页「数据详情」和 `/health` 展示校时状态及相对本机的秒数。程序只调整自己的时间基准，Windows 时间和原始行情时间戳均保持原样。
+- When the SPX index source time is slightly ahead, within the existing 2-second tolerance, the sample is held until that moment and then enters the trend calculation at its original time.
+- The archive merges consecutive identical quote records per contract, keeping changes in price, source time, validity or transport.
+- When the second test of an M/W sweeps the first high/low within the existing spread tolerance, observation continues. A later break below the second bottom or above the second top is judged with the original invalidation buffer.
 
-校时响应超时或不合格时，工作台显示「HTTPS 校时暂不可用 · 使用本机时钟」。报价仍按 2 秒超前容差和 45 秒新鲜度判断。成交页时间不合法时会显示具体原因，包括缺时区、源时间超前或页内顺序错误。
+## 0.2.22 Automatic program time sync
 
-## 0.2.21：收盘前快速初判、同向候选及自动归档
+Each time Nightwatch starts, UTC is estimated from the `Date` header in Nightwatch's HTTPS response, and program time is then kept with a monotonic clock. The time-sync request needs no key. "数据详情" (Data details) and `/health` show the sync status and the offset in seconds from the local clock. The program adjusts only its own time base; Windows time and raw market timestamps are left unchanged.
 
-- **仅保留 SPX、SPY、QQQ**：股票行情订阅仅 SPY、QQQ；M7 不再订阅和展示。原 SPXW 大单、报价以及 GEX 保留。
-- **成交交接减负**：实时 Flow 已经订阅且仍有心跳时，启动或重新交接最多尝试 12 个 REST 页，或至订阅后 45 秒。超出后不再持续追页，改为实时接收、等待缺口退出 10 分钟滚动窗口；未确认的覆盖仍标为未确认。不提高供应商 25 行的页上限。真正断线仍进入 REST 兜底；不重新确认全部历史。重新连接时的起点取最后已核对水位附近，避免从开机时刻重复追。
-- **GEX 过期**：距 45 秒上限还剩 10 秒时将尾盘检查间隔缩短至 5 秒，优先于分页；实际服务端内容没更新则保持过期状态，304 不刷新内容时间。新帧早于已收到的源时间时不让它覆盖。尊重额度、限流及退避。无法保证供应商永不迟到。
-- **四个复核点**：收盘前 10/8/5/3 分钟，即常规交易日 15:50/52/55/57 ET；半日市 12:50/52/55/57。独立保存该分钟最早有效价格/方向读取，不修改旧记录。持续评估直至实际收盘，尤其最后一分钟。新的「初步偏多／初步偏空」根据新鲜独立 SPX 点位连续推进，至少 3 点、实际跨度至少 3 秒、多个同向价格变化；不等完整 A/V/N/W、75 秒正式形态窗口或全部模块齐备。与综合方向冲突时标明冲突，仍保留原综合评分，撤掉不一致的多腿参考；有效 pin 仍优先。价格初判不等于已经确认的综合方向或买卖信号。未见初判或综合分差不足时有待观察。
-- **大字同向尾盘候选**：从既有候选集合按最近触发优先挑与当前显示方向一致的一笔，仍需满足当日到期、原大单条件、在尾盘窗口内触发、距当前参考价不超过 10 点。显示行权价、Call/Put、时间、张数、成交估价相关信息和最新报价状态；高于参考上限时如实标出。无同向合约显示「暂无同向候选」，不拿另一个近价参考冒充。完整大单列表仍在下方。
+If the sync response times out or is invalid, the workstation shows "HTTPS 校时暂不可用 · 使用本机时钟" (HTTPS time sync unavailable · using local clock). Quotes are still judged with the 2-second ahead tolerance and 45-second freshness. When trade-page times are invalid, the exact reason is shown, including missing time zone, source time ahead or out-of-order rows within a page.
 
-### 收盘归档与 Google Drive 同步
+## 0.2.21 Fast pre-close read, same-direction candidate and automatic archive
 
-**从手动打开程序开始记录，不限于尾盘半小时。** 正常交易日北京时间 03:20 打开，03:20 开始收集，04:30–05:00 重点判断（冬令时；以美东交易日历为准）。盘前启动在正常交易开始后开始记录。收盘停止新的实盘方向判断与常规 REST 轮询，已订阅的 Flow 可继续接收 120 秒，只纳入成交源时间在收盘及以前、且属于本次观察的晚到订单。盘后新成交不纳入，也不回写盘中判断。程序继续运行、网页可看记录，等待本地保存和云同步；不会自动退出。
+- **Only SPX, SPY and QQQ remain:** stock subscriptions are limited to SPY and QQQ; the M7 are no longer subscribed or shown. The original SPXW large orders, quotes and GEX are kept.
+- **Lighter trade hand-over:** while real-time Flow is subscribed and still sending heartbeats, start-up or re-hand-over tries at most 12 REST pages, or until 45 seconds after subscribing. After that it stops chasing pages, receives in real time and waits for the gap to leave the 10-minute rolling window; unconfirmed coverage stays marked unconfirmed. The vendor's 25-row page limit is not raised. A real disconnect still falls back to REST, without re-confirming all history. On reconnect the starting point is near the last verified watermark, avoiding a repeated chase from start-up time.
+- **Stale GEX:** when 10 seconds remain before the 45-second limit, the closing-bell check interval shortens to 5 seconds, ahead of pagination. If the server content has not actually updated it stays stale, and a 304 does not refresh the content time. A new frame older than an already received source time cannot overwrite it. Quota, rate limits and backoff are respected. The vendor can never be guaranteed not to be late.
+- **Four checkpoints:** 10/8/5/3 minutes before the close, i.e. 15:50/52/55/57 ET on regular days and 12:50/52/55/57 on half days. The earliest valid price/direction read in each minute is saved separately, without modifying older records. Evaluation continues until the actual close, especially in the last minute. The new "初步偏多／初步偏空" (Preliminary bullish / Preliminary bearish) is based on consecutive pushes in the fresh independent SPX level: at least 3 points, an actual span of at least 3 seconds, and multiple same-direction price changes. It does not wait for a full A/V/N/W, the 75-second formal pattern window or every module to be ready. When it conflicts with the composite direction, the conflict is labelled, the original composite score is kept, and an inconsistent multi-leg reference is removed; a valid pin still takes priority. A preliminary price read is not a confirmed composite direction or a trade signal. When there is no preliminary read or the composite margin is insufficient, it shows as still observing.
+- **Large-type same-direction closing-bell candidate:** from the existing candidates, the most recently triggered one matching the displayed direction is picked. It must still be same-day expiry, meet the original large-order conditions, trigger within the closing-bell window and be within 10 points of the current reference price. It shows strike, Call/Put, time, contracts, trade price estimates and the latest quote status; being above the reference cap is labelled honestly. With no same-direction contract it shows "暂无同向候选" (No same-direction candidate) rather than passing off another near-price reference. The full large-order list remains below.
 
-- 本地每秒批量落盘，在 `archives/<美东交易日>/<运行ID>.jsonl` 保留实际观察事件：SPX 点位、GEX 更新、重点期权报价、SPXW 聚合成交版本、观察大单，以及每秒或方向变化时的评估、SPY/QQQ 联动。尾盘 30 分钟用 tail 字段明确标记。不是交易所完整逐笔历史。
-- 收盘+120 秒自动生成 ZIP（`session.json` 含开机采集起点、实际收盘、尾盘起点、归档时刻、各类计数、最后评估和复核节点；`observations.jsonl` 是时间顺序记录）。提前 Ctrl+C 正常退出也会保存已采集数据，明确未完成收盘/缓冲状态。突然断电时已落盘的 JSONL 仍在本地，最后未写入的缓冲可能丢失。
-- **仅需配置一次 Google Drive**：在 Windows 安装并登录 Google Drive for desktop，确认本机可以打开已同步的 My Drive 文件夹。双击 `configure_drive_sync.cmd`，选该目录（可在 My Drive 下自建文件夹）；程序创建 SPX-tail-reviews 子目录并记录路径。后续每次自动把 ZIP 放入该目录，由 Google Drive 客户端上传；无需给程序 Google 密码、OAuth 密钥或手动上传。
-- 页面显示「已保存复盘包」「已交给 Google Drive」。后者表示本地复制成功，真正云端上传完成由 Drive 客户端确认。保持电脑、网络、Drive 客户端运行至其同步完成。Drive 暂不可用时本地 ZIP 不丢失，程序每 30 秒尝试同步未交付包，重启也继续处理已有 ZIP。没有配置则只保存在本机。
-- 归档包含实际观察数据和决定依据，**不调用 LLM、不自动交易、不执行盘后策略学习**。可用 ZIP 做后续复盘；不保存 API Key。盘后正常 REST 轮询停止，归档本身不消耗行情 API 配额。归档源数据只用于个人复盘，不公开分享。
+### Close archive and Google Drive sync
 
-**运行方式不变**：保留原 .venv 和 archives，覆盖程序文件，双击 `start_nightwatch_stream.cmd`，网页访问 http://127.0.0.1:8765 。只需第一次配置 Drive。离线页面含 27 个合成场景，最后四个展示 57 分、最后一分钟初判、候选及归档。真实行情和 Google 云端上传尚未实盘验证。
+**Recording starts when you manually open the program, not only in the last half hour.** On a normal trading day, open it at 03:20 Beijing time: collection starts at 03:20 and the key read is 04:30–05:00 (US winter time; the US Eastern trading calendar is authoritative). If started pre-market, recording begins when regular trading opens. At the close, new live direction reads and regular REST polling stop. A subscribed Flow may keep receiving for 120 seconds, taking only late orders whose source time is at or before the close and that belong to this observation. New after-hours trades are excluded and never written back into intraday reads. The program keeps running and the page stays viewable while it waits for the local save and cloud sync; it does not exit automatically.
 
-## 0.2.20：独立行情推送与逐段观察
+- Every second, data is flushed in batches to `archives/<ET trading date>/<run ID>.jsonl`, keeping the actual observed events: SPX levels, GEX updates, key option quotes, SPXW aggregate trade versions, observed large orders, and the evaluation and SPY/QQQ cross-asset context every second or on direction change. The last 30 minutes are explicitly marked with a tail field. This is not the exchange's complete tick history.
+- At close + 120 seconds a ZIP is generated automatically. `session.json` holds the collection start, actual close, closing-bell window start, archive time, counts by type, last evaluation and checkpoints; `observations.jsonl` is the time-ordered record. A normal early exit with Ctrl+C also saves the collected data and clearly marks the close/buffer as incomplete. After a sudden power loss, the JSONL already on disk remains, but the last unwritten buffer may be lost.
+- **Google Drive needs to be configured only once:** install and sign in to Google Drive for desktop on Windows, and make sure you can open the synced My Drive folder on this PC. Double-click `configure_drive_sync.cmd` and choose that folder (you can create your own folder under My Drive). The program creates an SPX-tail-reviews subfolder and records the path. From then on each ZIP is placed there automatically and uploaded by the Google Drive client. You never give the program a Google password or OAuth key, and you don't need to upload anything manually.
+- The page shows "已保存复盘包" (Review package saved) and "已交给 Google Drive" (Handed to Google Drive). The latter means the local copy succeeded; the actual cloud upload is confirmed by the Drive client. Keep the computer, network and Drive client running until sync finishes. If Drive is temporarily unavailable, the local ZIP is not lost: the program retries undelivered packages every 30 seconds and continues with existing ZIPs after a restart. Without configuration, packages are saved only locally.
+- The archive contains actually observed data and the basis for decisions. It **calls no LLM, trades nothing automatically and does no after-hours strategy learning**. Use the ZIP for later review; it never stores the API key. Normal REST polling stops after hours, and archiving itself consumes no market-data API quota. Archived source data is for personal review only and must not be shared publicly.
 
-**启动：双击 `start_nightwatch_stream.cmd`。** 沿用原夜航社 Key，一个窗口同时启动两条独立连接：原有 Flow 大单通道，以及新的指数／期权报价／股票成交通道。首次运行可能安装 `websockets`。`start_nightwatch.cmd` 仍是 REST 模式，两个入口不要同时开。
+**How to run is unchanged:** keep the existing .venv and archives, overwrite the program files, double-click `start_nightwatch_stream.cmd` and open http://127.0.0.1:8765. Drive needs configuring only the first time. The offline page contains 27 synthetic scenarios; the last four show the :57 checkpoint, the last-minute preliminary read, the candidate and archiving. Real market data and Google cloud upload have not yet been verified live.
 
-- **真实 SPX 点位**：`index-price` 按源 `as_of` 接收，作为现价、近价选档和走势样本的优先来源。新 GEX 不再覆盖更新的真实指数。无法获得时，按源时间回退到可用的指数 REST 快照／原 GEX 来源；来源切换不拼接形态。
-- **逐合约报价**：`option-quotes` 动态订阅重点合约，随 SPX 移动退订旧档、订阅新档。核心报价和评分仍用近价十腿，尾盘附加近价腿用于组合报价。实时和约三秒目标的快照模式明确区分；快照可能更慢，以 `quoted_at` 为准。撤报价立即使该合约无效，稀疏批次不会清空其他合约。较旧 REST 回包不覆盖较新推送。
-- **原 Flow 保留**：原 `flow_stream.py` 未变。新行情连接不占用 Flow 的单连接名额。正常报价推送时减少 REST；缺失、过期、断流时仅对缺失的重点合约兜底。独立行情受限不会停止大单流。
-- **提速**：行情接收与 REST 查询、观察计算分开；有新行情时观察计算限频到最多每 0.2 秒一次，网页可见时每 0.25 秒向本机刷新，不增加供应商请求。计算和渲染仍有耗时，不保证端到端小于一秒。最新几次本段变化留在网页，避免一闪即逝。
-- **先看当前这一段**：增加上行／下行推进、回吐观察、推进放缓、本段起点等信息。A／V／N／反N／W／M 为背景；不要求走完整个字母才出现本段观察。早期本段观察不冒充已确认综合方向、不改变原评分门槛，数据过期撤下。W／M 将二次测试、二探反弹／二冲回落、颈线突破／跌破及回吐分开。
-- **四次复核**：常规交易日 **15:50、15:52、15:55、15:57 ET**，半日市为 **12:50、12:52、12:55、12:57**，各自留档。15:52 是 50 分启动后的持续性观察点，不是交易所独立事件。期间持续计算，不等节点才提示，不预设 55 分反转。错过时点不补造记录。
-- **收盘空间与参考合约**：同步有效 ATM 双边报价计算 K±(Call mid+Put mid)，随行情更新；不是概率区间或夜航社官方预测。历史节点区间固定。方向仍展示，权利金参考上限不参与方向打分；远处大单保留并标明距离，优先最近行权价参考。
-- **SPY／QQQ（0.2.21 已移除 M7）**：近60秒价格变化和已完整观察分钟的成交量比只在联动卡片展示，不加入综合方向分数。逐笔来源不承诺全市场合并成交量，无法据此识别买开或真实 MOC；网络重连重建观察基线。相同毫秒、同价同量的独立打印全部计入。
-- **Greeks 和有限风险组合**：尾盘数据连续且有剩余额度时，低频读取 `options.chain_greeks`，按源报价与标的时间核对，小数 IV 不按百分数转换。用于组合净 Delta 标注，不替换平台 Dealer GEX、不用零敏感度推导方向。在有综合方向或疑似 pin 且全部腿同步报价有效时，展示近价买方垂直／对称买方蝴蝶示例，宽度在5／10／15点中参考当前空间选择；无法报价不造成本。成本为买腿 Ask、卖腿 Bid 计算的一组借记估算，最大盈亏按到期结构计算、未计手续费，不保证实际可成交。多腿仍有成本、到期和流动性风险，不是进场指令。
+## 0.2.20 Independent market-data push and leg-by-leg observation
 
-**预览**：离线打开 `preview_workstation.html`，原23个合成场景中的7个演示新指数和报价来源、15:52复核、W形前半段／二探／颈线／回吐。无需 Key，不发外部请求。线上权限、上游数据与实际延迟尚未验证。本版仍手动启动、只在网页显示、不接 IB Gateway、不后台通知、不下单，也没有接入真实 MOC。
+**Start: double-click `start_nightwatch_stream.cmd`.** With your existing Nightwatch key, one window opens two independent connections: the original Flow large-order channel and a new index / option quote / stock trade channel. The first run may install `websockets`. `start_nightwatch.cmd` is still REST mode; don't run both launchers at once.
 
-## 0.2.19 原有收盘空间、抢跑与二次冲击（本版保留并扩展）
+- **Real SPX level:** `index-price` is received by its source `as_of` and becomes the preferred source for the current price, near-price strike selection and price-action samples. New GEX no longer overwrites a newer real index value. When unavailable, it falls back by source time to the available index REST snapshot or the original GEX source; patterns are never spliced across a source switch.
+- **Per-contract quotes:** `option-quotes` subscribes to key contracts dynamically, unsubscribing old strikes and subscribing new ones as SPX moves. Core quotes and scoring still use the ten near-price legs; extra near-price legs in the closing-bell window are used for combo quotes. Real-time and snapshot mode (target about three seconds) are clearly distinguished; snapshots may be slower, and `quoted_at` is authoritative. A pulled quote invalidates that contract immediately, and a sparse batch never clears other contracts. An older REST response never overwrites a newer push.
+- **Original Flow kept:** the original `flow_stream.py` is unchanged. The new market-data connection does not use Flow's single-connection slot. While quote push is healthy, REST is reduced; on missing, stale or broken streams, only the missing key contracts are backfilled. Restrictions on the market-data stream never stop the large-order flow.
+- **Faster:** market-data receiving is separated from REST queries and observation calculation. With new data, observation calculation is limited to at most once every 0.2 seconds, and a visible page refreshes from the local machine every 0.25 seconds, with no extra vendor requests. Calculation and rendering still take time, so end-to-end latency under one second is not guaranteed. The last few current-leg changes stay on the page so they don't flash past.
+- **Look at the current leg first:** adds up/down push, pullback watch, push slowing, leg start and similar information. A / V / N / inverse N / W / M are background context; the current-leg observation appears without waiting for the whole letter to complete. An early current-leg observation never poses as a confirmed composite direction, does not change the original scoring threshold, and is withdrawn when data goes stale. W/M separate the second test, second-probe rebound / second-push fall, neckline break up/down, and pullback.
+- **Four reviews:** on regular days **15:50, 15:52, 15:55 and 15:57 ET**, on half days **12:50, 12:52, 12:55 and 12:57**, each archived separately. 15:52 is a persistence checkpoint after the :50 start, not an independent exchange event. Calculation runs continuously and does not wait for the checkpoints to alert, and no :55 reversal is assumed. Missed checkpoints are never fabricated.
+- **Closing range and reference contract:** synchronized valid ATM two-sided quotes give K±(Call mid + Put mid), updated with the market. This is neither a probability range nor an official Nightwatch forecast. Historical checkpoint ranges stay fixed. Direction is still shown; the premium reference cap takes no part in direction scoring. Distant large orders are kept with their distance labelled, and the nearest strike is preferred as the reference.
+- **SPY / QQQ (M7 removed in 0.2.21):** the last-60-second price change and the volume ratio of fully observed minutes are shown only on the cross-asset card and are not added to the composite direction score. The tick source does not promise market-wide consolidated volume, so buy-to-open or real MOC cannot be identified from it; network reconnects rebuild the observation baseline. Independent prints with the same millisecond, price and size are all counted.
+- **Greeks and defined-risk combos:** when closing-bell data is continuous and quota remains, `options.chain_greeks` is read at low frequency and checked against the source quote and underlying times; decimal IV is not converted as a percentage. It is used to label combo net Delta, does not replace the platform's Dealer GEX, and never derives direction from zero sensitivity. When there is a composite direction or suspected pin and all legs have valid synchronized quotes, example near-price long verticals or symmetric long butterflies are shown, with width chosen from 5/10/15 points based on the current range. Combos that cannot be priced are never given a made-up cost. The cost is a debit estimate using the Ask of bought legs and the Bid of sold legs. Max profit/loss is computed at expiry and excludes commissions, and a fill is not guaranteed. Multi-leg positions still carry cost, expiry and liquidity risk; this is not an entry instruction.
 
-主面板增加「尾盘路径 · 收盘空间」。常规交易日 15:50、15:52、15:55 ET 各保留一份独立判断，提前收市日相对收盘提前 10/8/5 分钟。实时记录属于本次运行；收盘后仍可回看，归档包重启后保留。节点只接受该分钟内最早合格的价格、报价，各自注明实际源时间。错过不回填，也不会把 55 分当反转信号。
+**Preview:** open `preview_workstation.html` offline. Seven of the original 23 synthetic scenarios demonstrate the new index and quote sources, the 15:52 review, and the first half / second probe / neckline / pullback of a W. No key is needed and no external requests are sent. Live permissions, upstream data and real latency have not been verified. This version is still started manually, shows only in the web page, does not connect to IB Gateway, sends no background notifications, places no orders and has no real MOC feed.
 
-当前收盘区间取距参考价最近的当日 SPXW 行权价 K，同步有效的 Call、Put 中间价之和为宽度 W，显示 K±W（单侧 W），不是统计置信区间，也不是 DC 官方预测。两腿均需 20 秒内、源时间相差不超过 5 秒；过远、缺一腿或价差过宽时暂不估。历史快照不会随实时区间移动。只复用现有行情，不额外取数。
+## 0.2.19 Closing range, front-running and second push (kept and extended in this version)
 
-从实际价格突破开始标疑似抢跑；顺势、V/A、疑似 pin 和异常订单继续独立显示。N/反N分开记录首冲、中间拐点、第二冲；重测中间点、跌破/收复和反抽/回踩失败分别提示。只按连续的同源价格样本判断，不跨缺口或混合价格源拼形态。网页内观察不改变成交覆盖门槛，不在后台通知。
+The main panel adds "尾盘路径 · 收盘空间" (Closing path · Closing range). On regular days a separate read is kept at 15:50, 15:52 and 15:55 ET; on early-close days at 10/8/5 minutes before the close. Live records belong to this run and remain viewable after the close; archive packages survive a restart. Each checkpoint accepts only the earliest qualifying price and quote within that minute, each labelled with its actual source time. Missed checkpoints are not back-filled, and :55 is not treated as a reversal signal.
 
-预览：离线打开 preview_workstation.html，选择新增的尾盘场景，按顺序看 15:45、15:50、15:55、二冲回落。
+The current closing range takes the same-day SPXW strike K nearest the reference price and uses the sum of the synchronized valid Call and Put mid prices as width W, showing K±W (one-sided W). It is not a statistical confidence interval, nor an official DC forecast. Both legs must be within 20 seconds with source times no more than 5 seconds apart; it is not estimated when too far, missing a leg or the spread is too wide. Historical snapshots do not move with the live range. Only existing market data is reused; nothing extra is fetched.
 
-## 如何升级
+Suspected front-running is marked from the actual price breakout; trend, V/A, suspected pin and unusual orders continue to be shown independently. N / inverse N record the first push, middle pivot and second push separately; retests of the middle point, break/reclaim, and failed rebound/pullback are each flagged. Judgment uses only continuous same-source price samples and never splices patterns across gaps or mixed price sources. In-page observation does not change the trade-coverage threshold and sends no background notifications.
 
-请在旧 CMD 按 **Ctrl+C**，将新包中 `spx_tail_observer` 里的内容复制到原来放 `start_nightwatch.cmd` 的目录，合并并覆盖同名文件，保留 `.venv` 和 `archives`。启动后打开 **http://127.0.0.1:8765**，网页按 **Ctrl+F5**。左上角和 `/health` 应显示 `0.2.24`。
+Preview: open preview_workstation.html offline, choose the new closing-bell scenarios and step through 15:45, 15:50, 15:55 and the second-push fall.
 
-- **试用成交推送：** 双击 `start_nightwatch_stream.cmd`。第一次可能安装 WebSocket 依赖。照常用原来的夜航社 Key；右上角显示「夜航社 · Flow 推送」表示已订阅，点「数据详情」可看交接或回退原因。
-- **沿用原版方式：** 双击 `start_nightwatch.cmd`，照常用 REST 轮询。两种入口不要同时开。
+## How to upgrade
 
-打开包内 **preview_workstation.html** 可离线查看27个合成场景，包括推送交接前后的状态。不需要 Key 或额度。实际程序重启会重建实时窗口，已保存的复盘包保留。
+Press **Ctrl+C** in the old CMD window. Copy the contents of `spx_tail_observer` from the new package into the folder that holds your existing `start_nightwatch.cmd`, merging and overwriting files with the same name, and keep `.venv` and `archives`. After starting, open **http://127.0.0.1:8765** and press **Ctrl+F5**. The top-left corner and `/health` should show `0.2.24`.
 
-## 可选：Flow 实时推送
+- **Try trade push:** double-click `start_nightwatch_stream.cmd`. The first run may install the WebSocket dependency. Use your usual Nightwatch key. "夜航社 · Flow 推送" (Nightwatch · Flow push) in the top-right corner means the subscription is active. Click "数据详情" (Data details) to see hand-over or fallback reasons.
+- **Keep the original method:** double-click `start_nightwatch.cmd` to use REST polling as before. Don't run both launchers at the same time.
 
-订阅 SPXW 当日到期的单腿聚合订单。推送和 REST 按同一聚合 ID 合并；分笔并入时只计新增量。推送试用模式也用订单的 `occurred_at` 显示实际时刻，五分钟桶的结束时间不当作成交时间。
+Open **preview_workstation.html** in the package to view 27 synthetic scenarios offline, including the states before and after the push hand-over. No key or quota is needed. Restarting the real program rebuilds the real-time windows; saved review packages are kept.
 
-推送只发订阅后产生的更新。程序先用有限次 REST 核对订阅之前及断线缺口，接上后停止常规 Flow 轮询；若达到12页或45秒限制仍未追齐，暂停追补，待连续推送覆盖整个10分钟观察窗口后接替。掉线时恢复 REST，收到供应商要求重新同步时，重叠旧视图的观察窗口仍标为未确认。只要成交覆盖未确认，综合方向继续按原规则等待；顺势、V／A、疑似 pin 和原异动筛选条件未改。
+## Optional: real-time Flow push
 
-换取短期凭据和推送均不消耗月度 units；REST 补页、GEX、合约报价仍按原规则计量。WebSocket 握手使用短期凭据，长 Key 仅用于本地程序向官方 REST 接口发出的请求，不进入网页。需要 `stream:read` 或 `data-api:read` 及对应套餐权限；同一账号的 Flow 推送入口只允许一条活跃连接，无权限或已有连接时自动用 REST。详情见官方[推送概览](https://docs.yehangshe.com/api/streaming/overview)和 [Flow 专页](https://docs.yehangshe.com/api/streaming/flow)。
+Subscribes to single-leg aggregated orders for same-day SPXW expiries. Push and REST are merged by the same aggregate ID; when fills are merged, only the added amount counts. In push mode the order's `occurred_at` is shown as the actual time; the end of the five-minute bucket is not treated as the trade time.
 
-## 快速看盘
+Push only delivers updates created after you subscribe. The program first uses a limited number of REST calls to check the period before the subscription and any disconnect gaps, then stops regular Flow polling once connected. If it still has not caught up after hitting the 12-page or 45-second limit, catch-up pauses, and push takes over once it has continuously covered the entire 10-minute observation window. REST resumes on disconnect. When the vendor requests a resync, observation windows that overlap the old view stay marked as unconfirmed. While trade coverage is unconfirmed, the composite direction keeps waiting under the original rules. Trend, V/A, suspected pin and the original unusual-order filters are unchanged.
 
-- **先看右侧尾盘方向。** 报价、GEX 和成交确认各有一枚状态；点「查看确认条件及覆盖进度」看具体原因。窄屏优先显示这一列。
-- **中间看关键位和近价资金流。** GEX 有效、上下文价新鲜时，显示最近关键位、Call Wall、Put Wall 及点数距离。下方按近 5 分钟、现价 ±10 点分别列 SPXW 当日到期 Call／Put 的观察量、买入估算权利金减卖出估算权利金、未知权利金。未知不计入净额；成交有缺口时标「部分样本」，收盘或输入过期后不显示实时净额。仅使用已有行情和已观察成交，既不追加接口请求，也不参与方向打分。
-- **点一笔大单。** 同档数据存在时，会定位并点亮阶梯、GEX 节点和对应 Call／Put 报价。切换到「方向记录」可回看本次运行期间的走势状态。
+Exchanging short-lived credentials and receiving push do not consume monthly units. REST backfill pages, GEX and contract quotes are still metered as before. The WebSocket handshake uses a short-lived credential. The long-lived key is used only for the local program's requests to the official REST API and never reaches the web page. You need `stream:read` or `data-api:read` and the matching plan. One account allows only one active Flow push connection; without permission, or if a connection already exists, the program falls back to REST automatically. See the official [streaming overview](https://docs.yehangshe.com/api/streaming/overview) and [Flow page](https://docs.yehangshe.com/api/streaming/flow).
 
-## 查看大单背景与盘中记录
+## Reading the screen quickly
 
-- **点开异常大单**，看「首次触发时背景」。记录基于首次触发前 15 秒内最近一次已保存的评估，连同评估时刻一起显示。关键位是当时可核对的 Call Wall、Put Wall 或 GEX Top 节点中离 SPX 上下文价最近的；过期或没有快照就不填。只列和本笔大单同向的依据，另列当时未确认的条件或方向是否反向。首次背景不会随着合并更新、迟到补页或新报价被重写；下方 Bid／Ask 仍是独立的最新跟价。
-- **当日方向记录**在右侧方向卡下面。记录待命原因、价格观察／初判、综合偏多／偏空、中性和疑似 pin 盘的变化。收盘后自动切换到方向记录，只要本地程序仍在运行，刷新网页或重开网页都可回看；重启程序或切换到下一美东日期会清空。它只记录程序这次运行期间实际评估过的状态，不追填更早的状态。
+- **Start with the closing-bell direction on the right.** Quotes, GEX and trade confirmation each have a status badge. Click "查看确认条件及覆盖进度" (View confirmation conditions and coverage progress) for the exact reasons. On narrow screens this column is shown first.
+- **The middle shows key levels and near-price money flow.** When GEX is valid and the context price is fresh, it shows the nearest key level, Call Wall and Put Wall, and their distance in points. Below, for the last 5 minutes and within ±10 points of spot, it lists the observed volume of same-day SPXW Calls and Puts, estimated buy premium minus estimated sell premium, and unknown premium. Unknown is excluded from the net. When trades have gaps the row is marked "部分样本" (partial sample); after the close or when inputs are stale, no live net is shown. It uses only existing market data and observed trades, makes no extra API requests, and takes no part in direction scoring.
+- **Click a large order.** When data at the same strike exists, the ladder, GEX node and matching Call/Put quote are located and highlighted. Switch to "方向记录" (Direction log) to review price-action states during this run.
 
-## GEX 过期时：用原有期权报价作初判
+## Large-order context and intraday log
 
-只用原来已经获取的当日 SPXW 双边报价，不需额外订阅、Key 或请求。GEX 不可用且没有可用的独立 SPX 现价时，用同到期同执行价的 Call／Put 估算隐含远期，至少三组报价交叉核对。只用 20 秒内的双边报价；组内及各组使用的报价时间相差不超过 5 秒；剔除区间过宽的组合，剩余组合分歧过大时不输出。仅积累不同源时间的样本，不把请求时间当成行情时间。
+- **Expand an unusual large order** to see "首次触发时背景" (Context at first trigger). It is based on the most recent saved evaluation within 15 seconds before the first trigger, shown with that evaluation's time. The key level is the Call Wall, Put Wall or GEX Top node nearest the SPX context price that could be verified at the time; it is left blank if stale or no snapshot exists. Only evidence in the same direction as the order is listed, along with any conditions that were unconfirmed at the time or whether the direction was opposite. The first-trigger context is never rewritten by merged updates, late backfill pages or new quotes; the Bid/Ask below remains an independent latest follow-up quote.
+- **The day's direction log** sits below the direction card on the right. It records standby reasons, price observations and preliminary reads, composite bullish/bearish, neutral and suspected pin changes. After the close it switches to the direction log automatically. As long as the local program is running you can refresh or reopen the page to review it. Restarting the program or rolling into the next ET date clears it. It records only states actually evaluated during this run and never back-fills earlier states.
 
-隐含价格已有至少 6 个不同源时间、跨度达 50 秒、样本之间相隔不超过 20 秒时，如果走势也满足原形态条件，先显示「观察中」及暂偏多／暂偏空。满 75 秒才按原规则显示「方向初判 · 期权隐含价格」；期间形态失效会撤下提示。隐含价格不是 SPX 指数现价，三个价格来源各自积累样本，不拼接。节点、钉盘、综合分和右上近价合约参考不使用该估算。
+## When GEX is stale: preliminary read from existing option quotes
 
-## 可选：独立 SPX 现价
+This uses only the same-day SPXW two-sided quotes already being fetched; no extra subscription, key or request is needed. When GEX is unavailable and no independent SPX price is available, the implied forward is estimated from Calls and Puts with the same expiry and strike, cross-checked across at least three pairs. Only two-sided quotes within 20 seconds are used. Quote times within and across pairs must be within 5 seconds of each other. Pairs with too wide a range are dropped, and nothing is output if the remaining pairs disagree too much. Only samples with distinct source times accumulate; request time is never treated as market time.
 
-双击启动方式不变，不会请求新供应商；方向卡新增「价格 / GEX / 成交」分项状态，包括形态是否形成、GEX 过期原因和成交连续核对的时间。
+Once the implied price has at least 6 distinct source times spanning 50 seconds with no more than 20 seconds between samples, and the price action also meets the original pattern conditions, it first shows "观察中" (Observing) with a tentative bullish/bearish lean. Only after 75 seconds does it show "方向初判 · 期权隐含价格" (Preliminary direction · option-implied price) under the original rules. If the pattern fails in the meantime, the hint is withdrawn. The implied price is not the SPX index price; the three price sources each accumulate their own samples and are never spliced. Nodes, pinning, the composite score and the near-price contract reference in the top right do not use this estimate.
 
-如果已拥有 Massive 的 **SPX 实时指数**权限，在本目录打开 CMD，运行 `start_nightwatch.cmd --massive-spot`。等终端提示 **Massive SPX API key** 后输入它的 Key，留空则跳过；也可在本地预先设置 `MASSIVE_SPOT_API_KEY`。程序只在尾盘观察窗口查询 Massive 的 `I:SPX`，与夜航社独立。使用[指数快照](https://massive.com/docs/rest/indices/snapshots/indices-snapshot)的实时标记、源更新时间和正常交易状态作核对；延迟套餐不参与初判。
+## Optional: independent SPX price
 
-当夜航社 GEX 不可用而独立价格仍新鲜且形态达标时，只显示顺势或 V／A 价格初判，并标「GEX 未确认」；若成交也缺失则另标「成交未确认」。GEX 节点突破／跌破、钉盘、综合分及合约参考继续等原数据就绪。两个价格来源的样本不拼接。独立来源也过期时撤下初判。
+The double-click launch is unchanged and no new vendor is contacted. The direction card adds separate "价格 / GEX / 成交" (Price / GEX / Trades) statuses, including whether a pattern has formed, why GEX is stale, and up to when trades have been continuously verified.
 
-## 尾盘彩票怎么看
+If you have Massive's **real-time SPX index** entitlement, open CMD in this folder and run `start_nightwatch.cmd --massive-spot`. When the terminal shows **Massive SPX API key**, enter that key, or leave it blank to skip. You can also set `MASSIVE_SPOT_API_KEY` locally beforehand. The program queries Massive's `I:SPX` only during the closing-bell window, independently of Nightwatch. The real-time flag, source update time and regular-trading status of the [index snapshot](https://massive.com/docs/rest/indices/snapshots/indices-snapshot) are checked; delayed plans do not feed the preliminary read.
 
-- **顺势与反转。** 观察最近 150 秒新鲜的 SPX 上下文价。至少 6 个不同源时间，跨度至少 75 秒。连续三段的高低点同向移动，或穿过近端 GEX 节点后至少 30 秒一直留在外侧，可识别顺势；不要求先走 V／A。V／A 要看到两个方向分别至少 3 点的走势，回收至少前一段的一半，且最新样本还在推进。单次刺穿、重复快照不够。原节点回收和 15:50 节点拒绝仍保留；站稳节点上下两侧对称处理。
-- **价格结构初判。** 15:30 后，成交查询仍在更新但有分页缺口时，如果 GEX 有效、期权报价覆盖至少 50%，且价格已满足顺势或 V／A 条件，右上会先显示价格偏多或偏空，并标「成交未确认」。初判不展示规则分、放量或近价参考。成交补齐后重新算综合方向，结果可能不同；若报价覆盖不足、GEX 过期或成交停止更新，退回待命。符合钉盘条件时，不把重叠的短程反转显示成单边初判。
-- **方向分差仍是 21 分。** 符合严格条件的价格形态权重为 25 分；已有同向节点／回收分从这 25 分中抵扣，避免同一段走势重复加分。如果证据冲突、分差不足则中性。仅在形态与最终方向一致时标出形态；只有一笔独立聚合订单时，即使多次更新，也不能靠成交偏向单独定方向。
-- **放量只作确认。** 统计同一现价 ±1% 范围内、本程序观察到的 SPXW 当日到期聚合订单增量张数。最后一个已核对完整的整分钟与此前 3 个完整尾盘分钟的中位数相比；基线每分钟须有样本、中位数至少 10 张，本分钟至少 50 张且达到 1.5 倍才标放量。启动太晚、基线太小或分页不完整时不标。不是指数本身或全市场的交易量，且放量不投方向票。
-- **疑似pin盘。** 在最新 5 分钟内至少积累 180 秒、7 个不同源时间，正净 GEX 下同一正节点持续存在；价格区间不超过 3.5 点，节点两侧穿越至少 3 次、分布至少 60 秒，末次不久于 90 秒。只有足够靠近节点且资料新鲜才显示。右上写「疑似pin盘」及观察中心，不列单边参考；离开区间或数据过期即撤。此为盘中观察，不是原说明中需要 15:00 与 15:10 数据的蝴蝶提示，也不预测结算价。
-- **近价参考与大单分开。** 偏多看最接近现价的 CALL，偏空看最接近现价的 PUT，仅使用已跟踪且相距不超过 5 点的行权价；等距取略实值一侧。该合约缺报价就标「近价报价待更新」。当前 Ask 超过参考上限（默认 $4.00）时仍列原行权价，标「权利金高于参考上限」，不换更远的便宜合约。买卖价差不用于选方向或筛近价；无效、倒挂或过时报价不能作现价。
-- **在同一列表看尾盘候选和远端大单。** 原大单条件不变：当日 SPXW、触发时平值或虚值、Ask $0.05–$4.00，单次估算主动买入至少 50 张或 $50,000。符合尾盘条件并且离当前参考价不超过 10 点才标「尾盘候选」，在「全部大单」里优先展示；较远的记录标「较远」，仍在同一列表。参考价依次选独立 SPX、有效 GEX 上下文价和已核对的期权隐含价格。参考价或成交更新不够时不标候选，保留已观察记录。点开任一笔可查看触发估价及程序已跟踪的同合约报价。
+When Nightwatch GEX is unavailable but the independent price is fresh and a pattern qualifies, only a trend or V/A price read is shown, labelled "GEX 未确认" (GEX unconfirmed); if trades are also missing it adds "成交未确认" (Trades unconfirmed). GEX node breaks, pinning, the composite score and contract references keep waiting for the original data. Samples from the two price sources are never spliced. The preliminary read is withdrawn if the independent source also goes stale.
 
-价格形态、pin盘和量能阈值均为观察规则；未用本次用户真实尾盘行情验证预测效果。原系统阈值不保证在其他时期或其他券商的行情上有效。关网页不停止手动启动的采集，停止请在 CMD 按 Ctrl+C。诊断在脚本目录的 `logs\tail-health.log`，只记录连接和数据质量，不记录行情、成交、方向或密钥。
+## How to read the "tail lottery"
 
-阶梯的左、右侧分别是同一行权价的 Call、Put，可按权利金或观察张数比较；“—”代表本榜没有该侧样本。
-「尾盘候选」和 Call / Put 只筛选当前列表，不改变方向判断。右上“数据详情”可查看 Flow 行数、额度和源时间。
+- **Trend and reversal.** Uses fresh SPX context prices from the last 150 seconds: at least 6 distinct source times spanning at least 75 seconds. A trend is recognized when three consecutive swings move their highs and lows in the same direction, or when price crosses a nearby GEX node and stays outside it for at least 30 seconds; a V/A is not required first. A V/A requires moves of at least 3 points in each direction, a retracement of at least half the previous leg, and the latest sample still advancing. A single poke or repeated snapshots are not enough. The original node reclaim and 15:50 node rejection rules remain, and holding above or below a node is treated symmetrically.
+- **Price-structure preliminary read.** After 15:30, if the trade query is still updating but has pagination gaps, GEX is valid, option quote coverage is at least 50%, and price already meets the trend or V/A conditions, the top right first shows a bullish or bearish price lean labelled "成交未确认" (Trades unconfirmed). The preliminary read shows no rule score, volume surge or near-price reference. Once trades catch up, the composite direction is recalculated and may differ. If quote coverage is insufficient, GEX is stale or trades stop updating, it returns to standby. When pinning conditions are met, overlapping short reversals are not shown as a one-sided read.
+- **The direction margin is still 21 points.** A price pattern meeting the strict conditions is worth 25 points; existing same-direction node or reclaim points are deducted from those 25 so one move is not counted twice. Conflicting evidence or an insufficient margin gives neutral. A pattern is labelled only when it agrees with the final direction. A single independent aggregate order, even with multiple updates, cannot set the direction through trade bias alone.
+- **Volume is confirmation only.** Counts the added contracts of same-day SPXW aggregated orders observed by this program within ±1% of the current price. The last fully verified whole minute is compared with the median of the previous 3 complete closing-bell minutes. Every baseline minute must have samples, the median must be at least 10 contracts, and the current minute must have at least 50 contracts and reach 1.5× to be flagged. It is not flagged if the program started too late, the baseline is too small or pagination is incomplete. This is neither index volume nor market-wide volume, and the volume surge does not vote on direction.
+- **Suspected pin.** Within the latest 5 minutes, at least 180 seconds and 7 distinct source times accumulate while the same positive node persists under positive net GEX. The price range is at most 3.5 points, with at least 3 crossings of the node spread over at least 60 seconds and the last one no more than 90 seconds ago. It is shown only when price is close enough to the node and data is fresh. The top right shows "疑似pin盘" (Suspected pin) and the observed center, with no one-sided reference; it is withdrawn when price leaves the range or data goes stale. This is an intraday observation, not the butterfly hint from the original brief that needs 15:00 and 15:10 data, and it does not predict the settlement price.
+- **Near-price reference is separate from large orders.** For a bullish lean, look at the CALL nearest the current price; for bearish, the nearest PUT. Only tracked strikes within 5 points are used, and the slightly in-the-money side wins a tie. If that contract has no quote it is marked "近价报价待更新" (Near-price quote pending). If the current Ask exceeds the reference cap (default $4.00), the original strike is still listed and marked "权利金高于参考上限" (Premium above reference cap) rather than swapped for a cheaper, farther contract. The bid-ask spread is not used to pick direction or filter strikes; invalid, crossed or stale quotes cannot serve as the current price.
+- **Closing-bell candidates and distant large orders in one list.** The original large-order conditions are unchanged: same-day SPXW, ATM or OTM at trigger, Ask $0.05–$4.00, and a single estimated aggressive buy of at least 50 contracts or $50,000. Only orders meeting the closing-bell conditions and within 10 points of the current reference price are marked "尾盘候选" (Closing-bell candidate) and shown first in "全部大单" (All large orders); farther ones are marked "较远" (Farther) and stay in the same list. The reference price is, in order, the independent SPX price, the valid GEX context price, then the verified option-implied price. When the reference price or trades are not updated enough, no candidate is marked, but observed records are kept. Expand any row to see the trigger price estimate and the tracked quotes for the same contract.
 
-## Windows 首次启动
+The price-pattern, pin and volume thresholds are observation rules. Their predictive value has not been validated on the user's real closing-bell data, and the original thresholds are not guaranteed to work in other periods or on other brokers' data. Closing the web page does not stop a manually started collection; press Ctrl+C in CMD to stop. Diagnostics are in `logs\tail-health.log` in the script folder and record only connection and data quality: no market data, trades, directions or keys.
 
-1. 全部解压到新目录，进入包含本 README 的 `spx_tail_observer` 文件夹。
-2. 关闭旧观察台的 CMD，避免8765端口被旧服务占用。新版不依赖 IB Gateway / TWS。
-3. 双击 **start_nightwatch.cmd**。已有依赖就直接启动；缺依赖时自动用 Python 3.12 创建虚拟环境并安装。
-4. 提示 `Nightwatch API key (hidden, not saved):` 时粘贴自己的密钥、回车。输入不显示字符是正常的。
-5. 出现服务启动信息后，浏览器打开 **http://127.0.0.1:8765**。
+The left and right sides of the ladder are the Call and Put at the same strike, comparable by premium or observed contracts; "—" means this board has no sample on that side.
+"尾盘候选" (Closing-bell candidate) and the Call / Put toggles only filter the current list and do not change the direction read. "数据详情" (Data details) at the top right shows Flow row counts, quota and source times.
 
-压缩包不含真实密钥。隐藏输入的密钥只存在进程内存中，不写进程序、网页、行情记录或日志。
-先看这次试跑结果，不需要安装自动启动、不需要设置任务计划、不需要改电脑时间。
+## First start on Windows
 
-命令行也可以：
+1. Extract everything to a new folder and open the `spx_tail_observer` folder containing this README.
+2. Close the old workstation's CMD so port 8765 is not held by the old service. This version does not depend on IB Gateway / TWS.
+3. Double-click **start_nightwatch.cmd**. If the dependencies are present it starts directly; otherwise it creates a Python 3.12 virtual environment and installs them.
+4. When prompted `Nightwatch API key (hidden, not saved):`, paste your key and press Enter. It is normal that no characters appear.
+5. When the server start-up message appears, open **http://127.0.0.1:8765** in your browser.
+
+The package contains no real key. A key entered at the hidden prompt exists only in process memory and is never written to the program, web page, market records or logs.
+Check this trial run first. You don't need auto-start, a scheduled task or a change to your computer's clock.
+
+From the command line:
 
 ```cmd
 .venv\Scripts\python.exe -m observer.app --source nightwatch
 ```
 
-已设置 `NIGHTWATCH_API_KEY` 环境变量时不再重复询问。不要分享包含真实密钥的命令或截图。
+If the `NIGHTWATCH_API_KEY` environment variable is set, you won't be asked again. Never share commands or screenshots that contain a real key.
 
-## 怎样判断跑通
+## How to tell it is working
 
-- 顶部标有 **夜航社 · 手动**，另有连接状态。
-- 出现 **SPX · GEX 上下文价**并随市场更新；“数据详情”中可查源时间。它不是独立指数 L1 报价。
-- 在**重点合约报价**里看同一行权价的 Call、Put：各自列出买价 / 卖价和源时间。最多跟价10个当日 SPXW 合约，失效的一侧单独标出。
-- “数据详情”里的 Flow 轮数、取得行数发生变化；行权价阶梯或排行列出本程序观察到的样本。
-- Feed 仅在原来的价格范围和异动条件满足时显示。**没有提示不等于没有行情**，先检查真实报价和Flow计数。
-- 原尾盘判断仍只在美东15:30至当日收盘且数据满足条件时输出倾向。上午试跑时显示“待命”不影响采集。
+- The top shows **夜航社 · 手动** (Nightwatch · Manual) plus a connection status.
+- **SPX · GEX 上下文价** (SPX · GEX context price) appears and updates with the market; its source time is in "数据详情" (Data details). It is not an independent index L1 quote.
+- In **重点合约报价** (Key contract quotes), each strike shows its Call and Put with bid / ask and source time. Up to 10 same-day SPXW contracts are tracked, and an invalid side is marked separately.
+- The Flow round count and rows fetched in "数据详情" (Data details) change, and the strike ladder or leaderboard lists samples observed by this program.
+- The feed appears only when the original price range and unusual-order conditions are met. **No alert does not mean no market data**: check the real quotes and Flow counts first.
+- The original closing-bell read still outputs a lean only from 15:30 ET to the day's close when data qualifies. "待命" (Standby) during a morning trial run does not affect collection.
 
-休市、节假日、日历未就绪时待命。重要数据过期或缺失时待命；单纯的成交分页缺口会暂停综合判断，符合上述条件时仍可显示价格初判。
-这些原因都会显示在页面上，不用旧数据伪装成正常读数。
+It stands by when the market is closed, on holidays or before the calendar is ready. It also stands by when important data is stale or missing. A pure trade-pagination gap pauses the composite read, but a price preliminary read can still be shown when the conditions above are met.
+All these reasons are shown on the page; stale data is never disguised as a normal reading.
 
-## 采用的数据与口径
+## Data sources and definitions
 
-| 内容 | 官方端点 / 口径 |
+| Item | Official endpoint / definition |
 |---|---|
-| 权限和额度 | `/v1/discover`，以此 Key 的 `capabilities_detail` 为准，免费 |
-| 结构和上下文价 | `/v1/derived/dealer-gex/SPX/live`，需要 Live GEX 能力 |
-| 合约目录、OI、原生 Greeks | `/v1/options/chain-snapshot/SPX`，精确当日到期并分页 |
-| 重点合约最新报价 | `/v1/options/quotes`，最多10个，各自检查 `quoted_at` |
-| 当日订单流 | `/v1/flow/trades`，`tickers=SPXW`、`kind=order`、当日到期 |
+| Permissions and quota | `/v1/discover`, per this key's `capabilities_detail`; free |
+| Structure and context price | `/v1/derived/dealer-gex/SPX/live`; requires Live GEX capability |
+| Contract list, OI, native Greeks | `/v1/options/chain-snapshot/SPX`, exact same-day expiry, paginated |
+| Latest quotes for key contracts | `/v1/options/quotes`, up to 10, each checked by `quoted_at` |
+| Same-day order flow | `/v1/flow/trades`, `tickers=SPXW`, `kind=order`, same-day expiry |
 
-文档：[目录](https://docs.yehangshe.com/api/catalog)、[期权报价](https://docs.yehangshe.com/api/domains/options)、
-[Flow](https://docs.yehangshe.com/api/domains/flow)、[额度](https://docs.yehangshe.com/api/quota-and-rate-limits)。
-Live 路径和能力也按携带 Key 读取的官方 `/v1/openapi.json` 和 `/v1/discover` 核对。
+Docs: [catalog](https://docs.yehangshe.com/api/catalog), [option quotes](https://docs.yehangshe.com/api/domains/options),
+[Flow](https://docs.yehangshe.com/api/domains/flow), [quota](https://docs.yehangshe.com/api/quota-and-rate-limits).
+Live paths and capabilities are also checked against the official `/v1/openapi.json` and `/v1/discover`, read with the key.
 
-普通 index-ohlc 和链快照不一定足够及时。本版分别核对 Live GEX 与单合约最新报价，不把 HTTP 200 或请求时间当作实时证明。
-完整 SPXW 根、到期日、行权价必须一致，不把 SPXW 直接替成 SPX。交易日按 America/New_York。
+Regular index-ohlc and chain snapshots are not necessarily timely enough. This version verifies Live GEX and per-contract latest quotes separately, and never treats HTTP 200 or request time as proof of real-time data.
+The full SPXW root, expiry and strike must all match; SPXW is never silently replaced with SPX. Trading days follow America/New_York.
 
-## 保留和调整
+## Kept and changed
 
-- 保留成交异动、行权价排行、GEX 和尾盘判断；重点合约报价独立成面板。只读，不下单。
-- GEX 用平台 Live Dealer GEX 的 Top 节点。总值不是五个节点的简单求和；API 不给逐节点 Call/Put 拆分时不伪造。
-- Flow 是聚合订单，不是原始逐笔。Package / 多腿组合不作为单腿主动买入。
-- 用 aggregate_id 去重，更新时只计增加的张数和权利金；启动前已有订单先作基线。
-- 用该订单当时的 NBBO 估算方向，不用之后查询到的新报价倒推旧成交；未知方向保持未知。
-- Flow 每页 25 条、串行访问，优先刷新报价和 GEX。先续最近的未完成成交段；已经补齐的段与较早的分页接起来。队列满时先把已有分页续下去，保留已读的进度。方向仍核对本次启动后、最近 10 分钟的成交（供应商原始 `occurred_at`）；只要缺口仍在这个窗口就显示『近 10 分钟未确认』。超出窗口的旧缺口不再阻塞，已观察的历史仍保留。同一时间戳下的订单仍需读齐；游标失效、倒序或截断会重新核对。GEX 的 45 秒门槛不变。
-- 在右上尾盘方向面板看「成交」：『连续核对至 … ET · 近期已确认』才表示本轮所需成交没有缺口且时间有效；显示『近 10 分钟未确认』时，下方仍可列出已经收到的大单。
-- 聚合样本不足以支持原始逐笔级 VOL / PREM 倍数，所以在夜航社模式收起这两列，不把采样波动冒充市场突变。
-- 补回的近10分钟样本按真实时间计入观察；超过60秒的订单不会冒充刚发生的大单。
-- 重点跟价最多10个合约，其他有效订单仍可进入观察量。链分页不阻止已选合约的报价刷新。
-- Skew 在报价足够时继续计算。10个重点合约不足以满足原 Charm 的完整窗口条件，所以 Charm 明确弃权。
-- 没有新增定时启动、精确 MM 仓位、胜率百分比、历史回放、完整热力图面板或行情数据库。
-- 所有行情在内存里，退出后清空，不落盘。
-- 本地 `/api/debug` 的 `tail_health` 保留本次进程的尾盘诊断。关程序后可用 `logs\tail-health.log` 排查。两种诊断都不额外请求行情。
+- Unusual trades, the strike leaderboard, GEX and the closing-bell read are kept; key contract quotes get their own panel. Read-only, no orders.
+- GEX uses the Top nodes of the platform's Live Dealer GEX. The total is not the simple sum of the five nodes; per-node Call/Put splits are not invented when the API does not provide them.
+- Flow consists of aggregated orders, not raw prints. Packages and multi-leg combinations are not treated as single-leg aggressive buys.
+- Deduplicated by aggregate_id; on update only the added contracts and premium count. Orders that existed before start-up form the baseline.
+- Direction is estimated from the order's NBBO at the time, never back-derived from a later quote; unknown direction stays unknown.
+- Flow is read 25 rows per page, serially, with quotes and GEX refreshed first. The most recent unfinished trade segment is continued first; completed segments are joined to earlier pages. When the queue is full, existing pagination continues first and read progress is kept. Direction still verifies trades from the last 10 minutes since this start-up (by the vendor's raw `occurred_at`); while a gap remains in that window, "近 10 分钟未确认" (Last 10 minutes unconfirmed) is shown. Older gaps outside the window no longer block, and observed history is kept. Orders with the same timestamp must still be read in full; an invalid cursor, reversed order or truncation triggers re-verification. The 45-second GEX threshold is unchanged.
+- In the closing-bell direction panel, check "成交" (Trades): only "连续核对至 … ET · 近期已确认" (Continuously verified to … ET · recent confirmed) means the trades needed for this round have no gaps and valid times. When "近 10 分钟未确认" (Last 10 minutes unconfirmed) is shown, large orders already received can still be listed below.
+- Aggregated samples cannot support raw print-level VOL / PREM multiples, so those two columns are hidden in Nightwatch mode rather than passing sampling noise off as market spikes.
+- Backfilled samples from the last 10 minutes count at their real time; orders older than 60 seconds never pose as fresh large orders.
+- Up to 10 contracts get key quote tracking; other valid orders still count toward observed volume. Chain pagination does not block quote refreshes for selected contracts.
+- Skew is still computed when there are enough quotes. 10 key contracts cannot satisfy the original Charm full-window condition, so Charm explicitly abstains.
+- No timed start, exact MM positioning, win-rate percentage, historical replay, full heat-map panel or market database was added.
+- All market data stays in memory and is cleared on exit; nothing is written to disk.
+- `tail_health` in the local `/api/debug` keeps this process's closing-bell diagnostics. After closing the program, use `logs\tail-health.log` to investigate. Neither diagnostic makes extra market-data requests.
 
-## 试跑额度
+## Trial-run quota
 
-浏览器每秒刷新只读本地快照，不额外调用上游。后台目标间隔为 GEX 约10秒、合约报价约10秒、使用 REST 取 Flow 时，完整一轮后约5秒再查首页；
-期权链完成分页后约60秒再次刷新。忙碌时 Flow 追补可能多取几页，仍遵守串行请求间隔、退避与额度上限。
+The browser refreshes a read-only local snapshot every second without calling upstream. Background target intervals: GEX about 10 s, contract quotes about 10 s, and when Flow uses REST, the first page is queried about 5 s after a complete round.
+After the option chain finishes paginating, it refreshes about every 60 s. *(Translator's note: in the 0.2.24 code, once today's chain is fully loaded the refresh interval is 15 minutes, `CHAIN_REFRESH_LOADED = 900`; the original Chinese text was not updated.)* When busy, Flow catch-up may fetch a few more pages, still respecting serial request spacing, backoff and the quota cap.
 
-**本次进程默认最多3000 units**，到上限停止取数并显示原因。月余额低于100 units的预留也会停止。
-本次计数不跨进程保存，不能包含其他程序的用量；重启会重置此计数，月余额由服务端计算。
-报价按成功合约数计量，Flow分页每页计量。关网页不会停止消耗，试完请在CMD按Ctrl+C。
+**By default this process uses at most 3000 units.** When it reaches the cap it stops fetching and shows the reason. It also stops if the monthly balance falls below a 100-unit reserve.
+This count is not saved across processes and cannot include other programs' usage; a restart resets it, and the monthly balance is calculated by the server.
+Quotes are metered per successful contract and Flow per page. Closing the web page does not stop consumption; press Ctrl+C in CMD when you finish.
 
-可以在启动前自行设更小预算，例如：
+You can set a smaller budget before starting, for example:
 
 ```cmd
 set NIGHTWATCH_MAX_UNITS=1000
 .venv\Scripts\python.exe -m observer.app --source nightwatch
 ```
 
-## 常见问题
+## FAQ
 
-- **仍显示旧IBKR界面**：关闭旧程序占用的8765端口，重启新版本，强制刷新网页。
-- **端口占用**：加 `--port 8767`，网页改开 `http://127.0.0.1:8767`。
-- **缺失/过期**：查看报价自己的源时间。旧报价不会用请求时间重新标为新鲜。
-- **权限错误**：页面显示错误码，不自动切换成假行情；本版需要 Live GEX、最新报价、期权链、Flow 能力。
-- **假行情演示**：`start_demo.cmd` 或 `--source demo`，明显标注合成数据，不调用夜航社。
-- **旧版IBKR入口**：`--source ibkr --ib-port 4001`，说明保留在 README_IBKR.md。
+- **Still showing the old IBKR interface:** free port 8765 from the old program, restart the new version and force-refresh the page.
+- **Port in use:** add `--port 8767` and open `http://127.0.0.1:8767`.
+- **Missing/stale:** check the quote's own source time. Old quotes are never relabelled fresh by request time.
+- **Permission error:** the page shows the error code and does not switch to fake data. This version needs Live GEX, latest quotes, option chain and Flow capabilities.
+- **Fake-data demo:** `start_demo.cmd` or `--source demo`, clearly labelled synthetic, with no Nightwatch calls.
+- **Old IBKR entry:** `--source ibkr --ib-port 4001`; instructions are in [README_IBKR.md](README_IBKR.md).
 
-## 检查
+## Checks
 
 ```cmd
 .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-验证结果和未验证事项见 VALIDATION.md。先完成手动试跑，运行时间等试跑确认后再改。
+See VALIDATION.md for verification results and unverified items. Finish a manual trial run first; change the run time only after the trial is confirmed.
 
-## 过往版本记录（旧版更新步骤仅供参照）
+## Earlier releases (old upgrade steps for reference only)
 
-### v0.2.1 报价状态修复
+### v0.2.1 Quote status fix
 
-修复接口报价与本机轻微时差导致报价状态卡在无效的问题。接收与显示使用一致的2秒容差，真实过期阈值仍是45秒。
-本轮无报价、双边无效、源时间异常和已过期分别标注；不会因为旧价格看起来很新就恢复明确失败的报价。
-从v0.2更新时，关闭旧CMD，将本包observer文件夹覆盖到当前程序的observer文件夹，再运行start_nightwatch.cmd并强制刷新网页。已有.venv和依赖保留，不需要重装。
-右上角显示v0.2.1即为新版本。仍是手动试跑，没有新增定时。
+Fixed quote status getting stuck as invalid because of a small time offset between the API quotes and the local machine. Receiving and display use the same 2-second tolerance; the real staleness threshold is still 45 seconds.
+No quote this round, both sides invalid, abnormal source time and stale are labelled separately; a quote that clearly failed is never restored just because an old price looks recent.
+When updating from v0.2, close the old CMD, copy this package's observer folder over the current program's observer folder, then run start_nightwatch.cmd and force-refresh the page. The existing .venv and dependencies are kept and need no reinstall.
+v0.2.1 in the top-right corner means the new version is running. Still a manual trial run; no timer added.
 
-### v0.2.2 GEX 状态说明
+### v0.2.2 GEX status explanation
 
-GEX与报价使用相同的2秒轻微时差容差，保持45秒过期门槛。GEX面板分别显示快照年龄和输入年龄；
-平台状态、交易日不匹配、快照过期、输入过期和时钟偏差均给出具体原因。快照很新不代表所有输入都很新，输入真的过期时仍然待命。
-更新只需关闭旧CMD，复制新版observer文件夹替换，再启动并强制刷新页面；无新依赖，无定时变更。
+GEX uses the same 2-second offset tolerance as quotes and keeps the 45-second staleness threshold. The GEX panel shows snapshot age and input age separately;
+platform status, trading-day mismatch, stale snapshot, stale input and clock offset each get a specific reason. A fresh snapshot does not mean all inputs are fresh; it still stands by when inputs really are stale.
+To update, close the old CMD, replace the observer folder with the new one, start and force-refresh the page. No new dependencies, no timer changes.
 
-### v0.2.3 下方面板与明亮度
+### v0.2.3 Lower panels and brightness
 
-移除全局降灰和55%透明度，提亮背景、表头和小字。成交、排行、GEX、方向观察各自显示状态，
-单项未就绪不会把其他有效读数一起压暗。夜航社模式隐藏未启用的VOL/PREM倍数列，移除60秒倍数基线提示。
-方向待命时显示“—”和全部阻挡条件；Charm等缺数据因子单独折叠，当前观察值仍可查看。
-GEX的“输入年龄”改称“内容年龄”，对应API新鲜度指标；不据此断言每项底层输入的年龄。
-本次仅调整呈现和状态说明：45秒门槛、Flow覆盖不足时待命、15:30方向窗口、请求频率与计量均未改动。
-更新仍只需覆盖observer文件夹、重启程序、网页Ctrl+F5；没有新依赖。
+Removed the global dimming and 55% opacity, and brightened the background, table headers and small text. Trades, leaderboard, GEX and direction observation each show their own status,
+so one panel not being ready no longer dims other valid readings. Nightwatch mode hides the unused VOL/PREM multiple columns and removes the 60-second multiple baseline hint.
+On standby, the direction shows "—" and all blocking conditions; factors missing data, such as Charm, are folded separately and their current values remain viewable.
+GEX "输入年龄" (input age) is renamed "内容年龄" (content age) to match the API freshness metric; it does not claim the age of every underlying input.
+This release only changes presentation and status text: the 45-second threshold, standby on insufficient Flow coverage, the 15:30 direction window, request frequency and metering are unchanged.
+To update, overwrite the observer folder, restart the program and press Ctrl+F5. No new dependencies.
